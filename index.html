@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>App PRO 🚀</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #0f172a;
+      color: white;
+      text-align: center;
+      margin: 0;
+      padding: 20px;
+      transition: 0.3s;
+    }
+
+    .light {
+      background: #f1f5f9;
+      color: black;
+    }
+
+    h1 {
+      color: #38bdf8;
+      animation: fadeIn 1s ease;
+    }
+
+    .container {
+      max-width: 400px;
+      margin: auto;
+      background: #1e293b;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 0 15px rgba(0,0,0,0.5);
+      animation: fadeIn 1s ease;
+    }
+
+    input {
+      width: 70%;
+      padding: 10px;
+      border-radius: 5px;
+      border: none;
+      margin: 5px;
+      outline: none;
+      transition: 0.3s;
+    }
+
+    input:focus {
+      transform: scale(1.05);
+      box-shadow: 0 0 10px #38bdf8;
+    }
+
+    button {
+      padding: 10px 15px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      margin: 5px;
+      transition: 0.3s;
+    }
+
+    button:hover {
+      transform: scale(1.1);
+    }
+
+    .add {
+      background: #22c55e;
+      color: white;
+    }
+
+    .delete {
+      background: #ef4444;
+      color: white;
+    }
+
+    li {
+      list-style: none;
+      margin: 10px 0;
+      padding: 10px;
+      background: #334155;
+      border-radius: 5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      animation: slideUp 0.4s ease;
+      transition: 0.3s;
+    }
+
+    li:hover {
+      transform: scale(1.03);
+      background: #475569;
+    }
+
+    #toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #22c55e;
+      padding: 10px 20px;
+      border-radius: 5px;
+      display: none;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+
+<body>
+
+  <h1>🚀 App con MongoDB</h1>
+
+  <button onclick="toggleModo()">🌙/☀️</button>
+
+  <div class="container">
+
+    <input type="text" id="buscar" placeholder="Buscar..." onkeyup="filtrarItems()">
+
+    <br>
+
+    <input type="text" id="nombre" placeholder="Nuevo item">
+    <button class="add" onclick="crearItem()">Agregar</button>
+    <button onclick="limpiarTodo()">🧹</button>
+
+    <ul id="lista"></ul>
+
+  </div>
+
+  <div id="toast"></div>
+
+  <script>
+    const API = "http://localhost:3000/items";
+
+    async function cargarItems() {
+      const res = await fetch(API);
+      const data = await res.json();
+
+      const lista = document.getElementById("lista");
+      lista.innerHTML = "";
+
+      data.forEach(item => {
+        const li = document.createElement("li");
+        li.innerHTML = `
+          <span>${item.nombre}</span>
+          <div>
+            <button onclick="editarItem('${item._id}')">✏️</button>
+            <button class="delete" onclick="eliminarItem('${item._id}')">❌</button>
+          </div>
+        `;
+        lista.appendChild(li);
+      });
+    }
+
+    async function crearItem() {
+      const nombre = document.getElementById("nombre").value;
+      if (!nombre) return;
+
+      await fetch(API, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ nombre })
+      });
+
+      document.getElementById("nombre").value = "";
+      mostrarToast("Item creado ✅");
+      cargarItems();
+    }
+
+    async function eliminarItem(id) {
+      await fetch(API + "/" + id, { method: "DELETE" });
+      mostrarToast("Item eliminado ❌");
+      cargarItems();
+    }
+
+    async function editarItem(id) {
+      const nuevoNombre = prompt("Nuevo nombre:");
+      if (!nuevoNombre) return;
+
+      await fetch(API + "/" + id, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ nombre: nuevoNombre })
+      });
+
+      mostrarToast("Item editado ✏️");
+      cargarItems();
+    }
+
+    async function limpiarTodo() {
+      const res = await fetch(API);
+      const data = await res.json();
+
+      for (let item of data) {
+        await fetch(API + "/" + item._id, {
+          method: "DELETE"
+        });
+      }
+
+      mostrarToast("Todo eliminado 🧹");
+      cargarItems();
+    }
+
+    function filtrarItems() {
+      const texto = document.getElementById("buscar").value.toLowerCase();
+      const items = document.querySelectorAll("li");
+
+      items.forEach(item => {
+        const contenido = item.innerText.toLowerCase();
+        item.style.display = contenido.includes(texto) ? "" : "none";
+      });
+    }
+
+    function mostrarToast(mensaje) {
+      const toast = document.getElementById("toast");
+      toast.innerText = mensaje;
+      toast.style.display = "block";
+
+      setTimeout(() => {
+        toast.style.display = "none";
+      }, 2000);
+    }
+
+    function toggleModo() {
+      document.body.classList.toggle("light");
+    }
+
+    document.getElementById("nombre").addEventListener("keypress", function(e) {
+      if (e.key === "Enter") {
+        crearItem();
+      }
+    });
+
+    cargarItems();
+  </script>
+
+</body>
+</html>
